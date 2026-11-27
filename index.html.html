@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FisioCam</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #111; color: #fff;
+    font-family: system-ui, sans-serif;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 12px; gap: 10px;
+  }
+  h2 { margin: 4px 0; }
+  h3 { margin: 0; }
+  .vista { width: 100%; max-width: 800px; display: none; flex-direction: column; gap: 12px; }
+  .vista.activa { display: flex; }
+
+  #listaEj { display: flex; flex-direction: column; gap: 10px; }
+  .tarjeta {
+    background: #1d1d1d; border-radius: 12px; padding: 14px;
+    display: flex; flex-direction: column; gap: 6px; cursor: pointer;
+    border: 2px solid transparent;
+  }
+  .tarjeta:active { border-color: #00c2ff; }
+  .tarjeta h3 { font-size: 18px; }
+  .tarjeta p { margin: 0; opacity: .7; font-size: 14px; }
+  .chip { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 10px; background: #333; margin-right: 4px; }
+
+  button {
+    font-size: 17px; padding: 12px 20px; border: none; border-radius: 10px;
+    background: #00c2ff; color: #000; cursor: pointer; font-weight: 600;
+  }
+  button.sec { background: #333; color: #fff; }
+  button.peligro { background: #ff5252; color: #fff; }
+  .botones { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  .caja { background: #1d1d1d; border-radius: 12px; padding: 14px; }
+  .caja ol { margin: 8px 0; padding-left: 22px; line-height: 1.55; }
+  .aviso { background: #3a2a00; border-left: 4px solid #ffc107; padding: 10px 12px; border-radius: 8px; font-size: 14px; }
+  .nota { font-size: 13px; opacity: .65; margin: 6px 0 0; }
+
+  label { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; }
+  input, select, textarea { font-size: 16px; padding: 8px; border-radius: 8px; border: none; background: #fff; color: #000; }
+  input[type=number] { width: 90px; }
+  textarea { width: 100%; min-height: 100px; margin-top: 6px; }
+
+  #escena { position: relative; width: 100%; }
+  video, canvas { width: 100%; display: block; border-radius: 12px; }
+  video { transform: scaleX(-1); }
+  canvas { position: absolute; inset: 0; }
+  .overlay {
+    position: absolute; left: 0; right: 0; text-align: center; font-weight: 800;
+    text-shadow: 0 0 10px #000, 0 0 4px #000; pointer-events: none; padding: 0 8px;
+  }
+  #orden { top: 10px; font-size: clamp(24px, 7vw, 44px); }
+  #cuenta { top: 38%; font-size: clamp(40px, 16vw, 96px); }
+  #contador { bottom: 10px; font-size: 22px; }
+
+  .barra { height: 18px; background: #333; border-radius: 9px; overflow: hidden; margin-top: 8px; }
+  #relleno { height: 100%; width: 0; background: #ffc107; transition: width .08s; }
+  #diag { font-size: 12px; opacity: .55; }
+  #modelos { font-size: 13px; opacity: .6; text-align: center; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 15px; margin-top: 8px; }
+  th, td { padding: 6px 4px; text-align: left; border-bottom: 1px solid #333; }
+  th:not(:first-child), td:not(:first-child) { text-align: right; white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<h2>FisioCam</h2>
+<div id="modelos">Cargando modelos de IA…</div>
+
+<!-- ===================== MENÚ ===================== -->
+<section id="vistaMenu" class="vista activa">
+  <div id="listaEj"></div>
+  <div class="botones">
+    <button id="btnCrear" class="sec">+ Crear ejercicio</button>
+    <button id="btnLibre" class="sec">Evaluación libre (cuerpo completo)</button>
+  </div>
+</section>
+
+<!-- ===================== DETALLE ===================== -->
+<section id="vistaDetalle" class="vista">
+  <h3 id="detNombre"></h3>
+  <div class="caja">
+    <b>Cómo hacerlo</b>
+    <ol id="detPasos"></ol>
+    <div class="nota" id="detCamara"></div>
+  </div>
+  <div class="aviso">
+    ⚠️ Muévete lento y sin dolor. Si sientes dolor fuerte, mareo o algo raro, detente.
+    Haz solo los ejercicios que te indicó tu fisioterapeuta.
+  </div>
+  <div class="caja">
+    <b>Personalizar</b>
+    <label id="filaLado">Lado a trabajar
+      <select id="cfgLado">
+        <option value="der">Derecho</option>
+        <option value="izq">Izquierdo</option>
+      </select>
+    </label>
+    <label>Repeticiones <input id="cfgReps" type="number" min="1" max="50"></label>
+    <label>Series <input id="cfgSeries" type="number" min="1" max="10"></label>
+    <label>Descanso entre series (seg) <input id="cfgDescanso" type="number" min="0" max="300"></label>
+    <label><span id="lblObj">Objetivo</span> <input id="cfgObjetivo" type="number"></label>
+    <label><span id="lblRep">Volver a</span> <input id="cfgReposo" type="number"></label>
+    <div class="nota" id="cfgError" style="color:#ff8a80"></div>
+  </div>
+  <div class="botones">
+    <button id="btnEmpezar">▶ Empezar</button>
+    <button id="btnVolver1" class="sec">Volver</button>
+    <button id="btnBorrar" class="peligro">Eliminar</button>
+  </div>
+</section>
+
+<!-- ===================== CREAR ===================== -->
+<section id="vistaCrear" class="vista">
+  <h3>Crear ejercicio</h3>
+  <div class="caja">
+    <label>Nombre <input id="nNombre" type="text" placeholder="Ej: Abducción hasta 120°" style="flex:1"></label>
+    <label>Qué se mide <select id="nMedida"></select></label>
+    <label><span id="nLblObj">Objetivo</span> <input id="nObjetivo" type="number" value="90"></label>
+    <label><span id="nLblRep">Volver a</span> <input id="nReposo" type="number" value="20"></label>
+    <div style="padding-top:6px">Instrucciones (un paso por línea)</div>
+    <textarea id="nPasos" placeholder="Ponte de pie frente a la cámara&#10;Sube el brazo despacio…"></textarea>
+    <div class="nota" id="nError" style="color:#ff8a80"></div>
+  </div>
+  <div class="botones">
+    <button id="btnGuardar">Guardar</button>
+    <button id="btnVolver2" class="sec">Cancelar</button>
+  </div>
+</section>
+
+<!-- ===================== CÁMARA ===================== -->
+<section id="vistaCamara" class="vista">
+  <div id="diag">–</div>
+  <div id="escena">
+    <video id="video" playsinline muted></video>
+    <canvas id="canvas"></canvas>
+    <div id="orden" class="overlay"></div>
+    <div id="cuenta" class="overlay"></div>
+    <div id="contador" class="overlay"></div>
+  </div>
+
+  <div class="caja" id="cajaMedida">
+    <div style="display:flex;justify-content:space-between;gap:10px">
+      <span id="medNombre"></span><b id="medValor">–</b>
+    </div>
+    <div class="barra"><div id="relleno"></div></div>
+  </div>
+
+  <div class="caja" id="cajaRangos">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <b>Rango de movimiento (máximo)</b>
+      <button id="btnReiniciar" class="sec" style="font-size:14px;padding:6px 12px">Reiniciar</button>
+    </div>
+    <table>
+      <thead><tr><th>Articulación</th><th>Máx</th><th>Normal</th><th>%</th></tr></thead>
+      <tbody id="tablaRangos"></tbody>
+    </table>
+  </div>
+
+  <div class="nota">
+    Ángulos clínicos (0° = articulación extendida). Medición orientativa con cámara:
+    puede tener errores de 10–15°, no reemplaza al goniómetro.
+  </div>
+  <button id="btnTerminar" class="peligro">■ Terminar</button>
+</section>
+
+<!-- ===================== RESUMEN ===================== -->
+<section id="vistaResumen" class="vista">
+  <h3 id="resTitulo">¡Buen trabajo! 🎉</h3>
+  <div class="caja" id="resumen"></div>
+  <button id="btnMenu">Volver al menú</button>
+</section>
+
+<script type="module">
+import { PoseLandmarker, HandLandmarker, FilesetResolver } from
+  "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+
+const $ = (id) => document.getElementById(id);
+const video = $("video"), canvas = $("canvas"), ctx = canvas.getContext("2d");
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// =====================================================================
+//  QUÉ SE PUEDE MEDIR
+//  Pose MediaPipe (33 puntos): impares = lado IZQUIERDO del paciente, pares = DERECHO.
+//  tipo "flex": ángulo clínico = 180 − ángulo entre segmentos (0° = extendido)
+//  tipo "abd":  ángulo clínico = ángulo directo entre tronco y brazo
+//  normal = rango activo de referencia en adultos (valores clásicos AAOS)
+// =====================================================================
+const MEDIDAS = {
+  hombroAbd:    { nombre: "Abducción de hombro", modelo: "cuerpo", pts: { izq: [23, 11, 13], der: [24, 12, 14] }, tipo: "abd",  normal: 180, u: "°",
+                  textos: ["⬆️ SUBE EL BRAZO", "⬇️ BAJA DESPACIO"] },
+  codoFlex:     { nombre: "Flexión de codo",     modelo: "cuerpo", pts: { izq: [11, 13, 15], der: [12, 14, 16] }, tipo: "flex", normal: 150, u: "°",
+                  textos: ["💪 DOBLA EL CODO", "⬇️ ESTIRA EL BRAZO"] },
+  caderaFlex:   { nombre: "Flexión de cadera",   modelo: "cuerpo", pts: { izq: [11, 23, 25], der: [12, 24, 26] }, tipo: "flex", normal: 120, u: "°",
+                  textos: ["⬆️ SUBE LA RODILLA", "⬇️ BAJA LA PIERNA"] },
+  rodillaFlex:  { nombre: "Flexión de rodilla",  modelo: "cuerpo", pts: { izq: [23, 25, 27], der: [24, 26, 28] }, tipo: "flex", normal: 135, u: "°",
+                  textos: ["⬇️ BAJA", "⬆️ SUBE"] },
+  manoApertura: { nombre: "Apertura de la mano", modelo: "mano", normal: 100, u: "%",
+                  textos: ["✋ ABRE LA MANO", "✊ CIERRA EL PUÑO"] },
+  pinza:        { nombre: "Pinza pulgar–índice", modelo: "mano", normal: 100, u: "%",
+                  textos: ["👌 JUNTA PULGAR E ÍNDICE", "🖐️ SEPARA LOS DEDOS"] },
+};
+
+// =====================================================================
+//  EJERCICIOS PREDETERMINADOS
+// =====================================================================
+const EJ_BASE = [
+  {
+    id: "abrirCerrar", nombre: "Abrir y cerrar la mano", medida: "manoApertura",
+    objetivo: 75, reposo: 25, reps: 10, series: 2, descanso: 30, lado: "der",
+    camara: "📱 Cel parado, mano a unos 40–60 cm de la cámara. Muestra solo la mano que vas a trabajar.",
+    pasos: [
+      "Siéntate cómodo con el antebrazo apoyado en una mesa.",
+      "Pon la palma mirando hacia la cámara, con los dedos hacia arriba.",
+      "ABRE la mano estirando y separando bien todos los dedos.",
+      "CIERRA haciendo un puño suave, con el pulgar por fuera de los dedos.",
+      "Hazlo lento: unos 2 segundos para abrir y 2 para cerrar.",
+    ],
+  },
+  {
+    id: "pinza", nombre: "Pinza pulgar–índice", medida: "pinza",
+    objetivo: 80, reposo: 30, reps: 10, series: 2, descanso: 30, lado: "der",
+    camara: "📱 Cel parado, mano a unos 40–60 cm de la cámara, palma de frente.",
+    pasos: [
+      "Antebrazo apoyado en la mesa y palma mirando a la cámara.",
+      "JUNTA la punta del pulgar con la punta del índice formando una \"O\".",
+      "Mantén 1 segundo apretando suave.",
+      "SEPARA los dedos y abre la mano.",
+      "Los demás dedos quedan relajados y estirados.",
+    ],
+  },
+  {
+    id: "abdHombro", nombre: "Abducción de hombro", medida: "hombroAbd",
+    objetivo: 90, reposo: 20, reps: 10, series: 2, descanso: 45, lado: "der",
+    camara: "📱 Cel parado a la altura del pecho, de FRENTE, a unos 2 m. Se tiene que ver desde la cadera hasta la cabeza.",
+    pasos: [
+      "Ponte de pie, de frente a la cámara, con la espalda recta.",
+      "Brazo pegado al cuerpo, codo estirado y pulgar mirando hacia adelante.",
+      "SUBE el brazo por el costado, dibujando un arco, hasta el ángulo objetivo.",
+      "Mantén 1 segundo arriba.",
+      "BAJA despacio hasta pegar el brazo al cuerpo.",
+      "No encojas el hombro hacia la oreja ni inclines el tronco hacia el otro lado.",
+    ],
+  },
+  {
+    id: "flexCodo", nombre: "Flexión de codo", medida: "codoFlex",
+    objetivo: 120, reposo: 20, reps: 12, series: 2, descanso: 30, lado: "der",
+    camara: "📱 Cel parado a unos 1.5–2 m. Ponte de COSTADO, con el brazo que vas a trabajar del lado de la cámara.",
+    pasos: [
+      "De pie o sentado, brazo estirado a lo largo del cuerpo y palma hacia adelante.",
+      "DOBLA el codo llevando la mano hacia el hombro.",
+      "El codo se queda pegado al costado: solo se mueve el antebrazo.",
+      "BAJA despacio hasta estirar el brazo.",
+    ],
+  },
+  {
+    id: "marcha", nombre: "Elevación de rodilla (marcha)", medida: "caderaFlex",
+    objetivo: 70, reposo: 15, reps: 10, series: 2, descanso: 45, lado: "der",
+    camara: "📱 Cel en el piso o en una silla, a unos 2.5 m. Ponte de COSTADO y que se vea el cuerpo completo.",
+    pasos: [
+      "De pie, de costado a la cámara, con una mano apoyada en una silla o en la pared.",
+      "SUBE la rodilla hacia el pecho, como si marcharas.",
+      "Mantén la espalda recta: no te eches hacia atrás.",
+      "BAJA la pierna despacio hasta apoyar el pie.",
+    ],
+  },
+  {
+    id: "sentadilla", nombre: "Mini sentadilla", medida: "rodillaFlex",
+    objetivo: 60, reposo: 15, reps: 10, series: 2, descanso: 60, lado: "der",
+    camara: "📱 Cel en el piso o en una silla, a unos 2.5 m. Ponte de COSTADO y que se vea el cuerpo completo.",
+    pasos: [
+      "De pie, pies al ancho de las caderas. Si lo necesitas, apóyate en una silla.",
+      "BAJA como si te fueras a sentar, llevando la cadera hacia atrás.",
+      "Las rodillas apuntan hacia los pies y no se van hacia adentro.",
+      "SUBE empujando con los talones hasta quedar derecho.",
+    ],
+  },
+];
+
+// =====================================================================
+//  GUARDADO LOCAL (ejercicios creados y configuración de cada uno)
+// =====================================================================
+const leer = (k, def) => { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch { return def; } };
+const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+let propios = leer("fisio_ejercicios", []);
+const todos = () => [...EJ_BASE, ...propios];
+const buscarEj = (id) => todos().find((e) => e.id === id);
+
+// =====================================================================
+//  NAVEGACIÓN
+// =====================================================================
+function mostrar(id) {
+  document.querySelectorAll(".vista").forEach((v) => v.classList.toggle("activa", v.id === id));
+  window.scrollTo(0, 0);
+}
+
+function pintarMenu() {
+  $("listaEj").innerHTML = todos().map((e) => {
+    const M = MEDIDAS[e.medida];
+    const tipo = M.modelo === "mano" ? "✋ Mano" : "🧍 Cuerpo";
+    const propio = e.propio ? `<span class="chip">Personalizado</span>` : "";
+    return `<div class="tarjeta" data-id="${esc(e.id)}">
+      <h3>${esc(e.nombre)}</h3>
+      <p>${esc(M.nombre)} · objetivo ${esc(e.objetivo)}${M.u}</p>
+      <div><span class="chip">${tipo}</span>${propio}</div>
+    </div>`;
+  }).join("");
+  document.querySelectorAll(".tarjeta").forEach((t) => (t.onclick = () => abrirDetalle(t.dataset.id)));
+}
+
+// ---------- Detalle + personalización ----------
+let ejActual = null;
+
+function abrirDetalle(id) {
+  const e = buscarEj(id);
+  if (!e) return;
+  ejActual = e;
+  const M = MEDIDAS[e.medida];
+  const cfg = { ...configBase(e), ...leer("fisio_cfg_" + e.id, {}) };
+
+  $("detNombre").textContent = e.nombre;
+  $("detPasos").innerHTML = e.pasos.map((p) => `<li>${esc(p)}</li>`).join("");
+  $("detCamara").textContent = e.camara || "";
+  $("filaLado").style.display = M.modelo === "cuerpo" ? "" : "none";
+  $("lblObj").textContent = M.modelo === "mano" ? "Objetivo (%)" : "Ángulo objetivo (°)";
+  $("lblRep").textContent = M.modelo === "mano" ? "Volver a (%)" : "Volver a (°)";
+  $("cfgLado").value = cfg.lado;
+  $("cfgReps").value = cfg.reps;
+  $("cfgSeries").value = cfg.series;
+  $("cfgDescanso").value = cfg.descanso;
+  $("cfgObjetivo").value = cfg.objetivo;
+  $("cfgReposo").value = cfg.reposo;
+  $("cfgError").textContent = "";
+  $("btnBorrar").style.display = e.propio ? "" : "none";
+  mostrar("vistaDetalle");
+}
+
+const configBase = (e) => ({
+  lado: e.lado || "der", reps: e.reps || 10, series: e.series || 2,
+  descanso: e.descanso ?? 30, objetivo: e.objetivo, reposo: e.reposo,
+});
+
+function leerConfig() {
+  const n = (id, min, max) => Math.min(max, Math.max(min, Number($(id).value) || min));
+  const cfg = {
+    lado: $("cfgLado").value,
+    reps: n("cfgReps", 1, 50),
+    series: n("cfgSeries", 1, 10),
+    descanso: n("cfgDescanso", 0, 300),
+    objetivo: n("cfgObjetivo", 1, 180),
+    reposo: n("cfgReposo", 0, 179),
+  };
+  if (cfg.reposo >= cfg.objetivo) {
+    $("cfgError").textContent = "El valor de \"Volver a\" tiene que ser menor que el objetivo.";
+    return null;
+  }
+  return cfg;
+}
+
+$("btnEmpezar").onclick = () => {
+  const cfg = leerConfig();
+  if (!cfg) return;
+  guardar("fisio_cfg_" + ejActual.id, cfg);
+  empezarEjercicio(ejActual, cfg);
+};
+$("btnVolver1").onclick = () => mostrar("vistaMenu");
+$("btnBorrar").onclick = () => {
+  if (!ejActual?.propio) return;
+  propios = propios.filter((e) => e.id !== ejActual.id);
+  guardar("fisio_ejercicios", propios);
+  pintarMenu();
+  mostrar("vistaMenu");
+};
+
+// ---------- Crear ejercicio ----------
+$("nMedida").innerHTML = Object.entries(MEDIDAS)
+  .map(([k, m]) => `<option value="${k}">${esc(m.nombre)}</option>`).join("");
+$("nMedida").onchange = () => {
+  const mano = MEDIDAS[$("nMedida").value].modelo === "mano";
+  $("nLblObj").textContent = mano ? "Objetivo (%)" : "Ángulo objetivo (°)";
+  $("nLblRep").textContent = mano ? "Volver a (%)" : "Volver a (°)";
+};
+$("btnCrear").onclick = () => {
+  $("nNombre").value = ""; $("nPasos").value = ""; $("nError").textContent = "";
+  $("nMedida").onchange();
+  mostrar("vistaCrear");
+};
+$("btnVolver2").onclick = () => mostrar("vistaMenu");
+$("btnGuardar").onclick = () => {
+  const nombre = $("nNombre").value.trim();
+  const medida = $("nMedida").value;
+  const objetivo = Number($("nObjetivo").value);
+  const reposo = Number($("nReposo").value);
+  if (!nombre) return ($("nError").textContent = "Ponle un nombre.");
+  if (!(objetivo > reposo)) return ($("nError").textContent = "El objetivo tiene que ser mayor que \"Volver a\".");
+
+  // Si no escriben pasos, usamos los de un ejercicio base con la misma medida
+  const base = EJ_BASE.find((e) => e.medida === medida);
+  let pasos = $("nPasos").value.split("\n").map((s) => s.trim()).filter(Boolean);
+  if (!pasos.length) pasos = base ? base.pasos : ["Haz el movimiento lento y controlado."];
+
+  propios.push({
+    id: "c" + Date.now(), propio: true, nombre, medida, objetivo, reposo,
+    reps: 10, series: 2, descanso: 30, lado: "der", pasos, camara: base?.camara || "",
+  });
+  guardar("fisio_ejercicios", propios);
+  pintarMenu();
+  mostrar("vistaMenu");
+};
+
+// =====================================================================
+//  MODELOS DE IA (se cargan una vez al abrir la página)
+// =====================================================================
+let pose = null, manos = null;
+
+async function crear(Clase, vision, url, extra) {
+  for (const delegate of ["GPU", "CPU"]) {
+    try {
+      const m = await Clase.createFromOptions(vision, {
+        baseOptions: { modelAssetPath: url, delegate },
+        runningMode: "VIDEO", ...extra,
+      });
+      m._d = delegate;
+      return m;
+    } catch (e) {
+      if (delegate === "CPU") throw e;
+    }
+  }
+}
+
+const cargaModelos = (async () => {
+  const vision = await FilesetResolver.forVisionTasks(
+    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+  [pose, manos] = await Promise.all([
+    crear(PoseLandmarker, vision,
+      "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
+      { numPoses: 1, minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5 }),
+    crear(HandLandmarker, vision,
+      "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+      { numHands: 1, minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5 }),
+  ]);
+  $("modelos").textContent = `Modelos listos ✓ (cuerpo: ${pose._d} · mano: ${manos._d})`;
+})();
+cargaModelos.catch((e) => ($("modelos").textContent = "Error cargando modelos: " + e.message));
+
+// =====================================================================
+//  CÁMARA
+// =====================================================================
+let stream = null;
+
+async function iniciarCamara() {
+  if (stream) return;
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error("Este navegador no permite la cámara aquí (necesita https).");
+  stream = await navigator.mediaDevices.getUserMedia({
+    video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } },
+  });
+  video.srcObject = stream;
+  await new Promise((ok) => (video.readyState >= 1 ? ok() : (video.onloadedmetadata = ok)));
+  try { await video.play(); } catch (e) { if (e.name !== "AbortError") throw e; }
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+}
+
+function apagarCamara() {
+  stream?.getTracks().forEach((t) => t.stop());
+  stream = null;
+  video.srcObject = null;
+}
+
+let bloqueo = null; // evita que la pantalla se apague durante el ejercicio
+async function mantenerPantalla() { try { bloqueo = await navigator.wakeLock?.request("screen"); } catch {} }
+function soltarPantalla() { try { bloqueo?.release(); } catch {} bloqueo = null; }
+
+// =====================================================================
+//  BUCLE DE DETECCIÓN
+//  Solo corre el modelo que el modo necesita: "mano", "cuerpo" o "libre" (ambos)
+// =====================================================================
+let modo = null, corriendo = false;
+let ultimaPose = null, ultimaMano = null;
+let nFrame = 0, tUlt = 0, fps = 0, cuadros = 0, tFps = 0;
+
+function arrancarBucle() {
+  if (corriendo) return;
+  corriendo = true;
+  ultimaPose = ultimaMano = null;
+  programar();
+}
+function programar() {
+  if (!corriendo) return;
+  if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(paso);
+  else requestAnimationFrame(paso);
+}
+
+function paso() {
+  if (!corriendo) return;
+  let t = performance.now();
+  if (t <= tUlt) t = tUlt + 1;
+  tUlt = t;
+  nFrame++;
+
+  if (modo === "cuerpo" || (modo === "libre" && (nFrame % 2 === 0 || !ultimaPose))) {
+    ultimaPose = pose.detectForVideo(video, t).landmarks[0] || null;
+  }
+  if (modo === "mano" || modo === "libre") {
+    ultimaMano = manos.detectForVideo(video, t).landmarks[0] || null;
+  }
+
+  dibujar();
+  procesarMedida();
+
+  cuadros++;
+  if (t - tFps >= 1000) { fps = cuadros; cuadros = 0; tFps = t; }
+  $("diag").textContent = `${fps} FPS · modo ${modo} · ${video.videoWidth}×${video.videoHeight}`;
+  programar();
+}
+
+// =====================================================================
+//  DIBUJO
+// =====================================================================
+const aPx = (p) => ({ x: (1 - p.x) * canvas.width, y: p.y * canvas.height });
+
+// Conexiones del esqueleto completo (33 puntos)
+const CONEX_CUERPO = [
+  // cara
+  [0, 1, "c"], [1, 2, "c"], [2, 3, "c"], [3, 7, "c"], [0, 4, "c"], [4, 5, "c"], [5, 6, "c"], [6, 8, "c"], [9, 10, "c"],
+  // tronco
+  [11, 12, "m"], [23, 24, "m"], [11, 23, "i"], [12, 24, "d"],
+  // brazos
+  [11, 13, "i"], [13, 15, "i"], [12, 14, "d"], [14, 16, "d"],
+  // manos (pose)
+  [15, 17, "i"], [15, 19, "i"], [15, 21, "i"], [17, 19, "i"],
+  [16, 18, "d"], [16, 20, "d"], [16, 22, "d"], [18, 20, "d"],
+  // piernas y pies
+  [23, 25, "i"], [25, 27, "i"], [27, 29, "i"], [29, 31, "i"], [27, 31, "i"],
+  [24, 26, "d"], [26, 28, "d"], [28, 30, "d"], [30, 32, "d"], [28, 32, "d"],
+];
+const COL = { i: "#00e5ff", d: "#ff9100", m: "#e0e0e0", c: "rgba(255,255,255,.7)" };
+const ladoDe = (i) => (i <= 10 ? "c" : i % 2 ? "i" : "d");
+
+const CONEX_MANO = [
+  [0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8],
+  [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16],
+  [13, 17], [17, 18], [18, 19], [19, 20], [0, 17],
+];
+const PUNTAS = [4, 8, 12, 16, 20];
+
+function dibujar() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (ultimaPose) dibujarCuerpo(ultimaPose);
+  if (ultimaMano) dibujarMano(ultimaMano);
+}
+
+function dibujarCuerpo(pts) {
+  const P = pts.map(aPx);
+  const ve = (i) => (pts[i].visibility ?? 1) >= 0.4;
+
+  // Líneas
+  for (const [a, b, l] of CONEX_CUERPO) {
+    if (ve(a) && ve(b)) linea([P[a], P[b]], COL[l], l === "c" ? 2 : 5);
+  }
+
+  // Los 33 puntos, cada uno en su articulación
+  for (let i = 0; i < 33; i++) {
+    if (!ve(i)) continue;
+    const grande = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28].includes(i);
+    punto(P[i], i <= 10 ? 5 : grande ? 10 : 7, COL[ladoDe(i)] === COL.c ? "#ffffff" : "#ffeb3b", COL[ladoDe(i)]);
+  }
+
+  // Ángulos
+  if (modo === "libre") {
+    for (const [clave, M] of Object.entries(MEDIDAS)) {
+      if (M.modelo !== "cuerpo") continue;
+      for (const lado of ["izq", "der"]) {
+        const v = anguloClinico(pts, M.pts[lado], M.tipo);
+        if (v === null) continue;
+        const id = clave + lado;
+        maximos[id] = Math.max(maximos[id] ?? 0, v);
+        texto(v + "°", P[M.pts[lado][1]].x + 14, P[M.pts[lado][1]].y - 8, 26);
+      }
+    }
+  } else if (ses && MEDIDAS[ses.ej.medida].modelo === "cuerpo") {
+    // Resaltamos la articulación que se está trabajando
+    const M = MEDIDAS[ses.ej.medida];
+    const [a, b, c] = M.pts[ses.cfg.lado];
+    if (ve(a) && ve(b) && ve(c)) {
+      linea([P[a], P[b], P[c]], "#ffeb3b", 9);
+      [a, b, c].forEach((i) => punto(P[i], 13, "#ffeb3b", "#000"));
+    }
+  }
+}
+
+function dibujarMano(m) {
+  const p = m.map(aPx);
+  for (const [a, b] of CONEX_MANO) linea([p[a], p[b]], "#ffffff", 3);
+  p.forEach((q, i) => punto(q, PUNTAS.includes(i) ? 8 : 6, PUNTAS.includes(i) ? "#ff4081" : "#76ff03", "#000"));
+}
+
+function linea(pts, color, ancho) {
+  ctx.strokeStyle = color; ctx.lineWidth = ancho; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+  for (const p of pts.slice(1)) ctx.lineTo(p.x, p.y);
+  ctx.stroke();
+}
+function punto(p, r, relleno, borde = "#000") {
+  ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+  ctx.fillStyle = relleno; ctx.fill();
+  ctx.lineWidth = 2.5; ctx.strokeStyle = borde; ctx.stroke();
+}
+function texto(t, x, y, tam) {
+  ctx.font = `bold ${tam}px system-ui`;
+  ctx.lineWidth = 4; ctx.strokeStyle = "#000"; ctx.fillStyle = "#fff";
+  ctx.strokeText(t, x, y); ctx.fillText(t, x, y);
+}
+
+// =====================================================================
+//  MEDIDAS
+// =====================================================================
+function angulo(a, b, c) {
+  const r = Math.atan2(c.y - b.y, c.x - b.x) - Math.atan2(a.y - b.y, a.x - b.x);
+  const g = Math.abs((r * 180) / Math.PI);
+  return g > 180 ? 360 - g : g;
+}
+
+function anguloClinico(pts, [a, b, c], tipo) {
+  if ([a, b, c].some((i) => (pts[i].visibility ?? 1) < 0.6)) return null; // filtro de calidad
+  const ent = angulo(aPx(pts[a]), aPx(pts[b]), aPx(pts[c]));
+  return Math.round(tipo === "flex" ? 180 - ent : ent);
+}
+
+const distPx = (a, b) => Math.hypot((a.x - b.x) * canvas.width, (a.y - b.y) * canvas.height, (a.z - b.z) * canvas.width);
+const clamp = (v) => Math.max(0, Math.min(100, v));
+
+// 0 % = puño cerrado · 100 % = mano totalmente abierta
+function aperturaMano(m) {
+  const palma = distPx(m[0], m[9]);
+  const media = [8, 12, 16, 20].reduce((s, i) => s + distPx(m[i], m[0]) / palma, 0) / 4;
+  return Math.round(clamp(((media - 1.0) / 0.9) * 100));
+}
+
+// 100 % = pulgar e índice tocándose · 0 % = bien separados
+function pinzaMano(m) {
+  const r = distPx(m[4], m[8]) / distPx(m[0], m[9]);
+  return Math.round(clamp(((1.0 - r) / 0.8) * 100));
+}
+
+function valorActual() {
+  const M = MEDIDAS[ses.ej.medida];
+  if (M.modelo === "mano") {
+    if (!ultimaMano) return null;
+    return ses.ej.medida === "pinza" ? pinzaMano(ultimaMano) : aperturaMano(ultimaMano);
+  }
+  if (!ultimaPose) return null;
+  return anguloClinico(ultimaPose, M.pts[ses.cfg.lado], M.tipo);
+}
+
+// =====================================================================
+//  SESIÓN DE EJERCICIO
+// =====================================================================
+let ses = null;
+const maximos = {};
+
+async function empezarEjercicio(ej, cfg) {
+  const M = MEDIDAS[ej.medida];
+  ses = { ej, cfg, serie: 1, rep: 0, repsTot: 0, fase: "subir", max: 0, activo: false, id: Date.now() };
+  modo = M.modelo;
+
+  $("cajaMedida").style.display = "";
+  $("cajaRangos").style.display = "none";
+  $("medNombre").textContent = M.nombre + (M.modelo === "cuerpo" ? ` (${cfg.lado === "der" ? "derecho" : "izquierdo"})` : "");
+  $("orden").textContent = ""; $("contador").textContent = "";
+  mostrar("vistaCamara");
+
+  if (!(await prepararCamara())) return;
+  const mia = ses;
+  await cuentaRegresiva(3, mia);
+  if (ses !== mia) return;
+  ses.activo = true;
+  actualizarOrden();
+}
+
+async function prepararCamara() {
+  $("cuenta").textContent = "Cargando…";
+  try {
+    await cargaModelos;
+    await iniciarCamara();
+  } catch (e) {
+    $("cuenta").textContent = "";
+    $("orden").textContent = "⚠️ " + e.message;
+    return false;
+  }
+  $("cuenta").textContent = "";
+  arrancarBucle();
+  mantenerPantalla();
+  return true;
+}
+
+function cuentaRegresiva(n, mia) {
+  return new Promise((ok) => {
+    const tic = () => {
+      if (ses !== mia) return ok();
+      if (n > 0) { $("cuenta").textContent = n; n--; setTimeout(tic, 1000); }
+      else { $("cuenta").textContent = "¡YA!"; setTimeout(() => { $("cuenta").textContent = ""; ok(); }, 600); }
+    };
+    tic();
+  });
+}
+
+function procesarMedida() {
+  if (!ses) return;
+  const M = MEDIDAS[ses.ej.medida];
+  const v = valorActual();
+
+  if (v === null) {
+    $("medValor").textContent = M.modelo === "mano" ? "No veo la mano" : "No te veo bien: aléjate o mejora la luz";
+    $("relleno").style.width = "0%";
+    return;
+  }
+  const obj = ses.cfg.objetivo;
+  $("medValor").textContent = `${v}${M.u} / ${obj}${M.u}`;
+  $("relleno").style.width = clamp((v / obj) * 100) + "%";
+  $("relleno").style.background = v >= obj ? "#4caf50" : "#ffc107";
+
+  if (!ses.activo) return;
+  ses.max = Math.max(ses.max, v);
+
+  if (ses.fase === "subir" && v >= obj) {
+    ses.fase = "bajar";
+    vibrar(40);
+    actualizarOrden();
+  } else if (ses.fase === "bajar" && v <= ses.cfg.reposo) {
+    ses.rep++; ses.repsTot++;
+    vibrar(150);
+    if (ses.rep >= ses.cfg.reps) finSerie();
+    else { ses.fase = "subir"; actualizarOrden(); }
+  }
+}
+
+function actualizarOrden() {
+  const [subir, bajar] = MEDIDAS[ses.ej.medida].textos;
+  $("orden").textContent = ses.fase === "subir" ? subir : bajar;
+  $("orden").style.color = ses.fase === "subir" ? "#76ff03" : "#ff80ab";
+  $("contador").textContent = `Serie ${ses.serie}/${ses.cfg.series} · ${ses.rep}/${ses.cfg.reps}`;
+}
+
+async function finSerie() {
+  ses.activo = false;
+  actualizarOrden();
+  if (ses.serie >= ses.cfg.series) return terminar(true);
+
+  vibrar([100, 80, 100]);
+  const mia = ses;
+  for (let s = ses.cfg.descanso; s > 0; s--) {
+    if (ses !== mia) return;
+    $("orden").textContent = "😮‍💨 DESCANSA";
+    $("orden").style.color = "#fff";
+    $("cuenta").textContent = s;
+    await esperar(1000);
+  }
+  if (ses !== mia) return;
+  $("cuenta").textContent = "";
+  ses.serie++; ses.rep = 0; ses.fase = "subir";
+  $("orden").textContent = "Prepárate…";
+  await cuentaRegresiva(3, mia);
+  if (ses !== mia) return;
+  ses.activo = true;
+  actualizarOrden();
+}
+
+function terminar(completo) {
+  corriendo = false;
+  soltarPantalla();
+  apagarCamara();
+  $("cuenta").textContent = "";
+
+  if (!ses) { mostrar("vistaMenu"); return; } // modo libre
+
+  const M = MEDIDAS[ses.ej.medida];
+  const filas = [
+    ["Ejercicio", esc(ses.ej.nombre)],
+    ["Series completas", `${completo ? ses.cfg.series : ses.serie - 1} de ${ses.cfg.series}`],
+    ["Repeticiones hechas", `${ses.repsTot} de ${ses.cfg.reps * ses.cfg.series}`],
+    ["Máximo alcanzado", `${ses.max}${M.u} (objetivo ${ses.cfg.objetivo}${M.u})`],
+  ];
+  if (M.modelo === "cuerpo") {
+    filas.splice(1, 0, ["Lado", ses.cfg.lado === "der" ? "Derecho" : "Izquierdo"]);
+    filas.push(["% del rango normal", `${Math.round((ses.max / M.normal) * 100)}% (normal ${M.normal}°)`]);
+  }
+  $("resTitulo").textContent = completo ? "¡Buen trabajo! 🎉" : "Ejercicio detenido";
+  $("resumen").innerHTML = `<table>${filas.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("")}</table>
+    <p class="nota">Medición orientativa con cámara. El fisioterapeuta interpreta los resultados.</p>`;
+  if (completo) vibrar([100, 80, 100, 80, 300]);
+  ses = null;
+  mostrar("vistaResumen");
+}
+
+$("btnTerminar").onclick = () => terminar(false);
+$("btnMenu").onclick = () => mostrar("vistaMenu");
+
+// =====================================================================
+//  EVALUACIÓN LIBRE (cuerpo completo + mano + tabla de rangos)
+// =====================================================================
+$("btnLibre").onclick = async () => {
+  ses = null;
+  modo = "libre";
+  $("cajaMedida").style.display = "none";
+  $("cajaRangos").style.display = "";
+  $("orden").textContent = ""; $("contador").textContent = "";
+  mostrar("vistaCamara");
+  await prepararCamara();
+};
+
+function pintarRangos() {
+  if (modo !== "libre" || !corriendo) return;
+  const filas = [];
+  for (const [clave, M] of Object.entries(MEDIDAS)) {
+    if (M.modelo !== "cuerpo") continue;
+    for (const lado of ["izq", "der"]) {
+      const max = maximos[clave + lado];
+      const nombre = `${M.nombre} ${lado === "der" ? "der" : "izq"}`;
+      if (max === undefined) { filas.push(`<tr><td>${nombre}</td><td>–</td><td>${M.normal}°</td><td>–</td></tr>`); continue; }
+      const pct = Math.min(100, Math.round((max / M.normal) * 100));
+      const col = pct >= 90 ? "#4caf50" : pct >= 60 ? "#ffc107" : "#ff5252";
+      filas.push(`<tr><td>${nombre}</td><td>${max}°</td><td>${M.normal}°</td><td style="color:${col};font-weight:700">${pct}%</td></tr>`);
+    }
+  }
+  $("tablaRangos").innerHTML = filas.join("");
+}
+setInterval(pintarRangos, 500);
+$("btnReiniciar").onclick = () => { for (const k in maximos) delete maximos[k]; pintarRangos(); };
+
+// =====================================================================
+//  UTILIDADES
+// =====================================================================
+const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+function vibrar(p) { if (navigator.vibrate) navigator.vibrate(p); }
+
+pintarMenu();
+</script>
+</body>
+</html>
