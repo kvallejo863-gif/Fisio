@@ -313,6 +313,8 @@
     <label>Contraseña <input id="loginClave" type="password" autocomplete="current-password" style="flex:1;min-width:0"></label>
     <div id="loginError" class="error"></div>
     <button id="btnEntrar" style="margin-top:8px;width:100%">Entrar</button>
+    <button id="btnOlvide" class="sec mini" style="margin-top:10px;width:100%">¿Olvidó su contraseña?</button>
+    <p id="loginOk" class="nota"></p>
   </div>
   <p class="nota">Los datos de los pacientes se comparten entre todos los equipos del centro que inicien sesión.</p>
 </section>
@@ -575,6 +577,7 @@
   <h4>MENÚ</h4>
   <nav style="display:flex;flex-direction:column;gap:4px">
     <button class="menu-item" data-ir="pacientes">👤 Pacientes</button>
+    <button class="menu-item" data-ir="ejercicios">🏋️ Ejercicios</button>
   </nav>
   <h4>NUBE</h4>
   <div class="stat ancho" style="display:flex;flex-direction:column;gap:8px">
@@ -1090,8 +1093,8 @@ const BIB = [
   { id: "deslizTendones", regiones: ["mano"], tipo: "guiado", nombre: "Deslizamiento de tendones (5 posiciones)",
     reps: 5, series: 2, descanso: 20, sostener: 5, relajar: 2, textos: ["✋ HAZ LA POSICIÓN Y MANTÉN", "🖐️ ABRE LA MANO"],
     para: "Túnel carpiano y rigidez de dedos tras fracturas: hace deslizar los tendones flexores.",
-    pasos: ["1) Mano abierta y recta.", "2) Gancho: dobla solo las puntas de los dedos.", "3) Puño completo.", "4) Mesa: dedos rectos doblados en los nudillos.",
-      "5) Puño recto: dedos rectos tocando la palma. Una posición en cada repetición."] },
+    pasos: ["Mano abierta y recta.", "Gancho: dobla solo las puntas de los dedos.", "Puño completo.", "Mesa: dedos rectos doblados en los nudillos.",
+      "Puño recto: dedos rectos tocando la palma. Una posición en cada repetición."] },
   { id: "deslizNervio", regiones: ["mano", "codo"], tipo: "guiado", nombre: "Deslizamiento del nervio mediano",
     reps: 8, series: 2, descanso: 30, sostener: 3, relajar: 3, textos: ["🖐️ BRAZO ESTIRADO, MUÑECA ATRÁS", "😌 RELAJA"],
     para: "Síntomas de túnel carpiano (hormigueo en los dedos). Debe ser SUAVE, sin provocar hormigueo fuerte.",
@@ -1500,7 +1503,7 @@ function pantallaCompleta(si) {
 $("btnPasos").onclick = () => document.body.classList.toggle("verPasos");
 
 function irPestana(p) {
-  p = "pacientes"; // el menú solo tiene Pacientes
+  if (p !== "pacientes" && p !== "ejercicios") p = "pacientes"; // el menú tiene Pacientes y Ejercicios
   if (p !== "pacientes") { listaAbierta = false; }
   pestana = p;
   document.querySelectorAll(".menu-item").forEach((b) => b.classList.toggle("on", b.dataset.ir === p));
@@ -1584,7 +1587,7 @@ function coincide(p, q) {
   return false;
 }
 
-let listaAbierta = false; // la lista completa solo se ve con PIN
+let listaAbierta = false; // la lista completa se ve con el botón "Ver todos"
 function tarjetaPaciente(p) {
   const ult = p.historial?.length ? `Última sesión: ${fechaCorta(p.historial[p.historial.length - 1].fecha)}` : "Sin sesiones todavía";
   return `<div class="tarjeta" data-id="${esc(p.id)}">
@@ -1604,7 +1607,7 @@ function pintarPacientes() {
     lista = pacientes.filter((p) => coincide(p, q));
     msg = "No se encontró ningún paciente. Revise la cédula o escriba los nombres y apellidos completos.";
   }
-  $("btnVerTodos").textContent = listaAbierta ? "🔓 Ocultar la lista" : "🔒 Ver todos los pacientes";
+  $("btnVerTodos").textContent = listaAbierta ? "Ocultar la lista" : "👥 Ver todos los pacientes";
   $("listaPac").innerHTML = lista.length ? lista.map(tarjetaPaciente).join("") : q || listaAbierta ? `<p class="nota">${msg}</p>` : "";
   $("listaPac").querySelectorAll(".tarjeta").forEach((t) => (t.onclick = () => abrirFicha(t.dataset.id)));
 }
@@ -1614,15 +1617,10 @@ async function hashPin(pin) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("cmb-assist:" + pin));
   return [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, "0")).join("");
 }
+// Sin PIN: el botón muestra u oculta la lista completa directamente
 $("btnVerTodos").onclick = () => {
-  if (listaAbierta) { listaAbierta = false; pintarPacientes(); return; }
-  const hayPin = !!leer("fisio_pin", null);
-  $("pinTitulo").textContent = hayPin ? "Ingrese el PIN" : "Cree un PIN para la lista de pacientes";
-  $("pinNota").textContent = hayPin ? "Solo el personal del centro debe conocerlo."
-    : "Elija un PIN de 4 a 8 números. Se pedirá cada vez que alguien quiera ver la lista completa en este equipo.";
-  $("pinValor").value = ""; $("pinError").textContent = "";
-  ocultar("cajaPin", false);
-  $("pinValor").focus();
+  listaAbierta = !listaAbierta;
+  pintarPacientes();
 };
 $("btnPinCancelar").onclick = () => ocultar("cajaPin", true);
 $("pinValor").onkeydown = (ev) => { if (ev.key === "Enter") $("btnPinOk").click(); };
@@ -3286,6 +3284,24 @@ $("btnEntrar").onclick = async () => {
   $("btnEntrar").disabled = false;
 };
 $("loginClave").onkeydown = (ev) => { if (ev.key === "Enter") $("btnEntrar").click(); };
+
+// Recuperar la contraseña: Firebase envía un correo con un enlace para crear una nueva
+$("btnOlvide").onclick = async () => {
+  const correo = $("loginCorreo").value.trim();
+  $("loginError").textContent = ""; $("loginOk").textContent = "";
+  if (!correo) { $("loginCorreo").focus(); return ($("loginError").textContent = "Escriba su correo arriba y vuelva a presionar \"¿Olvidó su contraseña?\"."); }
+  if (!nube.A) return ($("loginError").textContent = "La nube todavía no está lista. Intente en unos segundos.");
+  $("btnOlvide").disabled = true;
+  try {
+    nube.auth.languageCode = "es";
+    await nube.A.sendPasswordResetEmail(nube.auth, correo);
+    $("loginOk").textContent = `Si ${correo} tiene una cuenta, le llegará un correo para crear una contraseña nueva. Revise también la carpeta de spam.`;
+  } catch (e) {
+    $("loginError").textContent = e.code === "auth/invalid-email" ? "Ese correo no es válido."
+      : e.code === "auth/network-request-failed" ? "Sin conexión a internet." : "No se pudo enviar el correo: " + e.message;
+  }
+  $("btnOlvide").disabled = false;
+};
 
 $("btnSalir").onclick = async () => {
   if (!confirm("¿Cerrar sesión? Los datos quedan guardados en la nube.")) return;
