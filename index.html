@@ -135,7 +135,7 @@
   .aviso { background: rgba(247, 198, 0, .16); border: 1px solid rgba(247, 198, 0, .55); border-radius: 16px; padding: 12px 16px; font-size: 14px; color: var(--noche); }
   .nota { font-size: 13px; color: var(--tenue); margin: 6px 0 0; }
   .error { color: var(--corp); font-size: 14px; font-weight: 600; }
-  .error:not(:empty)::before { content: "⚠ "; }
+  
 
   label { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0; }
   input, select, textarea {
@@ -401,19 +401,48 @@
   /* En la cámara a pantalla completa no se anima ni se desplaza */
   #vistaCamara.activa { animation: none; border-radius: 0; }
   #vistaCamara #escena { border-radius: 0; }
+
+  /* ---------- Íconos de línea (reemplazan a los emojis) ---------- */
+  .ico { width: 1.2em; height: 1.2em; flex: none; vertical-align: -.22em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .ico-lleno { fill: currentColor; stroke-width: 1.5; }
+  button { display: inline-flex; align-items: center; justify-content: center; gap: .5em; }
+  .menu-item { justify-content: flex-start; }
+  .menu-item .ico { width: 20px; height: 20px; }
+  button.btn-ico { width: 40px; height: 40px; padding: 0; }
+  button.btn-ico .ico { width: 18px; height: 18px; }
+  #btnAtras, #btnGestos, #btnMenu { width: 44px; height: 44px; padding: 0; }
+  #btnAtras .ico, #btnGestos .ico, #btnMenu .ico { width: 22px; height: 22px; }
+  .chip .ico, .fila-ej .info span .ico, #modelos .ico { width: 1.05em; height: 1.05em; }
+  #orden { display: inline-flex; align-items: center; gap: .45em; }
+  #orden .ico { width: 1.05em; height: 1.05em; stroke-width: 2.6; }
+  #estadoNube .ico, #detCamara .ico { margin-right: .3em; color: var(--accion); }
+  #panel #estadoNube .ico { color: var(--hueso); }
+  #ayudaGestos .ico { width: 1.1em; height: 1.1em; }
+  #girar b .ico { width: 56px; height: 56px; stroke-width: 1.6; color: var(--amarillo); }
+  .aviso > .ico { color: var(--pend); margin-right: .25em; }
+  .error:not(:empty)::before { content: ""; display: inline-block; width: 1.1em; height: 1.1em; margin-right: .35em; vertical-align: -.2em;
+    background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5 21.5 20h-19zM12 10v4.5M12 17.4v.1'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5 21.5 20h-19zM12 10v4.5M12 17.4v.1'/%3E%3C/svg%3E") center / contain no-repeat; }
+  /* Figuritas de las zonas del cuerpo */
+  .grid-reg button { gap: 6px; }
+  .ico-zona { width: 40px; height: 56px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .9; }
+  .ico-zona .zona-punto { fill: var(--accion); stroke: var(--blanco); stroke-width: 1.5; }
+  .ico-zona .zona-trazo { stroke: var(--accion); stroke-width: 2.4; }
+  .grid-reg button.on .ico-zona .zona-punto { fill: var(--amarillo); stroke: var(--oscuro); }
+  .grid-reg button.on .ico-zona .zona-trazo { stroke: var(--amarillo); }
 </style>
 </head>
 <body>
 
 <header id="barra">
   <div class="marca">
-    <button id="btnAtras" class="sec oculto" aria-label="Regresar">←</button>
+    <button id="btnAtras" class="sec oculto" aria-label="Regresar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
     <div class="insignia rombo" aria-hidden="true"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0-11 9.5-5.5 9.5 5.5 0 11-9.5 5.5-9.5-5.5Z" fill="none" stroke="#F7C600" stroke-width="3" stroke-linejoin="round"/></svg></div>
     <div style="min-width:0"><div class="logo">CMB <b>ASSIST</b></div><div id="modelos">Cargando IA…</div></div>
   </div>
   <div class="acciones-barra">
-    <button id="btnGestos" class="sec" aria-label="Control con la mano" title="Controlar con la mano">✋</button>
-    <button id="btnMenu" class="sec" aria-label="Abrir menú">☰</button>
+    <button id="btnGestos" class="sec" aria-label="Control con la mano" title="Controlar con la mano"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 5.5V3.5a1.5 1.5 0 0 1 3 0V12M14 5.5a1.5 1.5 0 0 1 3 0V13M17 8.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-5-2.7l-2.8-4.3a1.5 1.5 0 0 1 2.5-1.6L8 14"/></svg></button>
+    <button id="btnMenu" class="sec" aria-label="Abrir menú"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </div>
 </header>
 
@@ -446,7 +475,7 @@
   <div id="listaPac" class="lista"></div>
   <div class="botones">
     <button id="btnNuevoPac">+ Nuevo paciente</button>
-    <button id="btnVerTodos" class="sec">🔒 Ver todos los pacientes</button>
+    <button id="btnVerTodos" class="sec"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18.5 14.5A6.5 6.5 0 0 1 21.5 20"/></svg> Ver todos los pacientes</button>
   </div>
   <div id="cajaPin" class="caja oculto">
     <b id="pinTitulo">Ingrese el PIN</b>
@@ -468,8 +497,8 @@
     <p class="nota" style="margin-top:0">Con la sesión iniciada, los pacientes y las sesiones se guardan en la nube y se sincronizan entre los equipos del centro.
       Además, puede descargar una copia en un archivo para tenerla guardada aparte.</p>
     <div class="botones" style="margin-top:10px">
-      <button id="btnExportar">⬇️ Descargar respaldo</button>
-      <button id="btnImportar" class="sec">⬆️ Cargar respaldo</button>
+      <button id="btnExportar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg> Descargar respaldo</button>
+      <button id="btnImportar" class="sec"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></svg> Cargar respaldo</button>
       <input id="archivoImport" type="file" accept="application/json" class="oculto">
     </div>
   </div>
@@ -477,13 +506,13 @@
 
 <!-- ============ FICHA DEL PACIENTE ============ -->
 <section id="vistaFicha" class="vista">
-  <div class="botones"><button id="btnFichaVolver" class="sec mini">← Pacientes</button></div>
+  <div class="botones"><button id="btnFichaVolver" class="sec mini"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg> Pacientes</button></div>
   <h3 id="fichaNombre"></h3>
   <div class="caja">
     <div class="ficha-grid" id="fichaDatos"></div>
     <div class="botones" style="margin-top:12px">
-      <button id="btnEditarPac" class="sec mini">✏️ Editar ficha</button>
-      <button id="btnBorrarPac" class="peligro mini">🗑️ Eliminar paciente</button>
+      <button id="btnEditarPac" class="sec mini"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16zM13.5 6.5l4 4"/></svg> Editar ficha</button>
+      <button id="btnBorrarPac" class="peligro mini"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6 7l1 13h10l1-13M10 11v5.5M14 11v5.5"/></svg> Eliminar paciente</button>
     </div>
   </div>
   <div class="caja">
@@ -578,7 +607,7 @@
     <div class="nota" id="detCamara"></div>
   </div>
   <div class="aviso">
-    ⚠️ Movimientos lentos y sin dolor. Si aparece dolor fuerte, mareo o cualquier molestia inusual, detenga el ejercicio y consulte a su fisioterapeuta.
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 21.5 20h-19zM12 10v4.5M12 17.4v.1"/></svg> Movimientos lentos y sin dolor. Si aparece dolor fuerte, mareo o cualquier molestia inusual, detenga el ejercicio y consulte a su fisioterapeuta.
   </div>
   <div class="caja">
     <b id="detCfgTitulo">Personalizar</b>
@@ -595,8 +624,8 @@
     <div id="cfgError" class="error"></div>
   </div>
   <div class="botones">
-    <button id="btnEmpezar">▶ Empezar</button>
-    <button id="btnGuardarCfg" class="sec">💾 Guardar para el paciente</button>
+    <button id="btnEmpezar"><svg class="ico ico-lleno" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg> Empezar</button>
+    <button id="btnGuardarCfg" class="sec"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5zM8.5 4v4.5h6V4M8 20v-6.5h8V20"/></svg> Guardar para el paciente</button>
     <button id="btnVolverDet" class="sec">Volver</button>
     <button id="btnBorrarEj" class="peligro">Eliminar ejercicio</button>
   </div>
@@ -626,7 +655,7 @@
 <section id="vistaCamara" class="vista">
   <div id="barraCam">
     <div id="diag">–</div>
-    <button id="btnPasos" class="sec mini">📋 Pasos</button>
+    <button id="btnPasos" class="sec mini"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5H20M9.5 12H20M9.5 17.5H20M4.5 6.5h.1M4.5 12h.1M4.5 17.5h.1"/></svg> Pasos</button>
   </div>
   <div id="escena">
     <video id="video" playsinline muted></video>
@@ -662,18 +691,18 @@
     </table>
   </div>
 
-  <button id="btnTerminar" class="peligro">■ Terminar</button>
+  <button id="btnTerminar" class="peligro"><svg class="ico ico-lleno" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10H7z"/></svg> Terminar</button>
 </section>
 
 <!-- ============ RESUMEN ============ -->
 <section id="vistaResumen" class="vista">
-  <h3 id="resTitulo">¡Buen trabajo! 🎉</h3>
+  <h3 id="resTitulo">¡Buen trabajo!</h3>
   <div class="caja" id="resumen"></div>
   <button id="btnResVolver">Continuar</button>
 </section>
 
 </main>
-<div id="girar"><b>📱</b>Gire el celular en <strong style="color:#F7C600">vertical</strong> para usar CMB ASSIST.</div>
+<div id="girar"><b><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 16 21H8a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 8 3zM11 18h2"/></svg></b>Gire el celular en <strong style="color:#F7C600">vertical</strong> para usar CMB ASSIST.</div>
 
 <!-- ============ DEMO ANTES DE EMPEZAR ============ -->
 <div id="modalDemo" class="oculto">
@@ -683,7 +712,7 @@
     <canvas id="demoCanvas" class="lienzo-demo grande"></canvas>
     <ol id="demoPasos"></ol>
     <div class="botones">
-      <button id="btnDemoListo" style="flex:1">▶ Entendido, empezar</button>
+      <button id="btnDemoListo" style="flex:1"><svg class="ico ico-lleno" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg> Entendido, empezar</button>
       <button id="btnDemoCancelar" class="sec">Cancelar</button>
     </div>
   </div>
@@ -693,8 +722,8 @@
 <aside id="panel">
   <h4>MENÚ</h4>
   <nav style="display:flex;flex-direction:column;gap:4px">
-    <button class="menu-item" data-ir="pacientes">👤 Pacientes</button>
-    <button class="menu-item" data-ir="ejercicios">🏋️ Ejercicios</button>
+    <button class="menu-item" data-ir="pacientes"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg> Pacientes</button>
+    <button class="menu-item" data-ir="ejercicios"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg> Ejercicios</button>
   </nav>
   <h4>NUBE</h4>
   <div class="stat ancho" style="display:flex;flex-direction:column;gap:8px">
@@ -723,12 +752,12 @@
 <script>
   window.addEventListener("error", (e) => {
     const b = document.getElementById("errorBox");
-    b.textContent = "⚠️ Error: " + (e.message || e.error) + " — tome una captura de pantalla y envíela a soporte.";
+    b.textContent = "Error: " + (e.message || e.error) + " — tome una captura de pantalla y envíela a soporte.";
     b.style.display = "block";
   });
   window.addEventListener("unhandledrejection", (e) => {
     const b = document.getElementById("errorBox");
-    b.textContent = "⚠️ Error: " + (e.reason?.message || e.reason) + " — tome una captura de pantalla y envíela a soporte.";
+    b.textContent = "Error: " + (e.reason?.message || e.reason) + " — tome una captura de pantalla y envíela a soporte.";
     b.style.display = "block";
   });
 </script>
@@ -739,7 +768,45 @@ import { PoseLandmarker, HandLandmarker, FilesetResolver } from
 const $ = (id) => document.getElementById(id);
 const video = $("video"), canvas = $("canvas"), ctx = canvas.getContext("2d");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// ===================== ÍCONOS (línea, mismo trazo, color del texto) =====================
+const IC = {"atras": "M15 18l-6-6 6-6", "mano": "M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 5.5V3.5a1.5 1.5 0 0 1 3 0V12M14 5.5a1.5 1.5 0 0 1 3 0V13M17 8.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-5-2.7l-2.8-4.3a1.5 1.5 0 0 1 2.5-1.6L8 14", "puno": "M6.5 10.5A2.5 2.5 0 0 1 9 8h7a2.5 2.5 0 0 1 2.5 2.5V14a6.5 6.5 0 0 1-6.5 6.5A5.5 5.5 0 0 1 6.5 15zM9 8V6.5a1.5 1.5 0 0 1 3 0V8M12 8V6a1.5 1.5 0 0 1 3 0v2M6.5 12.5H11a1.5 1.5 0 0 0 0-3", "menu": "M4 7h16M4 12h16M4 17h16", "usuario": "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0", "usuarios": "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18.5 14.5A6.5 6.5 0 0 1 21.5 20", "pesa": "M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11", "descargar": "M12 4v11M7 10l5 5 5-5M5 20h14", "subir": "M12 20V9M7 14l5-5 5 5M5 4h14", "editar": "M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16zM13.5 6.5l4 4", "borrar": "M4 7h16M9.5 7V4.5h5V7M6 7l1 13h10l1-13M10 11v5.5M14 11v5.5", "alerta": "M12 3.5 21.5 20h-19zM12 10v4.5M12 17.4v.1", "play": "M8 5.5v13l11-6.5z", "guardar": "M5 4h11l3 3v13H5zM8.5 4v4.5h6V4M8 20v-6.5h8V20", "pasos": "M9.5 6.5H20M9.5 12H20M9.5 17.5H20M4.5 6.5h.1M4.5 12h.1M4.5 17.5h.1", "stop": "M7 7h10v10H7z", "celular": "M8 3h8a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 16 21H8a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 8 3zM11 18h2", "camara": "M4 8.5h3.2L9 6h6l1.8 2.5H20V19H4zM12 16.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", "reloj": "M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2.5 2.5M9.5 2.5h5", "ajustes": "M4 7h9M17 7h3M4 17h3M11 17h9M15 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM9 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z", "cerrar": "M6.5 6.5l11 11M17.5 6.5l-11 11", "nube": "M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.5 12 3.3 3.3 0 0 0 7 18.5z", "equipo": "M4 5h16v10.5H4zM8.5 20h7M12 15.5V20", "check": "M5 12.5l4.5 4.5L19 7", "arriba": "M12 19.5v-15M6 10.5l6-6 6 6", "abajo": "M12 4.5v15M6 13.5l6 6 6-6", "izq": "M19.5 12h-15M10.5 6l-6 6 6 6", "der": "M4.5 12h15M13.5 6l6 6-6 6", "lados": "M3.5 12h17M7.5 8l-4 4 4 4M16.5 8l4 4-4 4", "girar": "M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4", "diagabajo": "M7 7l10 10M17 9.5V17H9.5", "diagarriba": "M7 17 17 7M9.5 7H17v7.5", "relajar": "M3.5 10c2.8-3 5.7-3 8.5 0s5.7 3 8.5 0M3.5 15.5c2.8-3 5.7-3 8.5 0s5.7 3 8.5 0", "respirar": "M3 9h11.5a3 3 0 1 0-3-3M3 15h14.5a3 3 0 1 1-3 3M3 12h7", "pared": "M3.5 5h17v14h-17zM3.5 9.7h17M3.5 14.3h17M9 5v4.7M15 5v4.7M12 9.7v4.6M6.5 14.3V19M17.5 14.3V19", "ola": "M3 15.5c3-6 6-6 9 0s6 6 9 0", "balance": "M12 6.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM12 8.5v6M7 11h10M12 14.5l-2.5 6.5M12 14.5l4 3.5", "letras": "M3.5 19l4-12 4 12M5 15h5M14.5 19v-8h3a2 2 0 0 1 0 4h-3 3.5a2 2 0 0 1 0 4h-3.5", "pies": "M8.5 14.5c-2 0-3.2-2.3-3.2-5.3S6.5 3.5 8.5 3.5s3.2 2.7 3.2 5.7-1.2 5.3-3.2 5.3zM6.5 17.5h4M15.5 20.5c-2 0-3.2-2.3-3.2-5.3s1.2-5.7 3.2-5.7 3.2 2.7 3.2 5.7-1.2 5.3-3.2 5.3z", "ojocerrado": "M3 11.5c2.5 3 5.5 4.5 9 4.5s6.5-1.5 9-4.5M6.8 15.3 5.6 17.5M12 16v2.6M17.2 15.3l1.2 2.2", "alpecho": "M3.5 12h6M6.5 9l3 3-3 3M20.5 12h-6M17.5 9l-3 3 3 3", "fuerza": "M13 3 5 13.5h6L10 21l8-10.5h-6z", "pinza": "M12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM6 18c-3-3-3-9 1.5-11.5M18 18c3-3 3-9-1.5-11.5", "botella": "M10 3h4v3.5h-4zM9 6.5h6a1.5 1.5 0 0 1 1.5 1.5v11.5A1.5 1.5 0 0 1 15 21H9a1.5 1.5 0 0 1-1.5-1.5V8A1.5 1.5 0 0 1 9 6.5zM7.5 12h9", "quieto": "M12 7a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM12 9.5v6.5M8 10.5h8M10 22l2-6 2 6"};
+const IC_LLENOS = new Set(["play", "stop"]);
+const ico = (n) => IC[n] ? `<svg class="ico${IC_LLENOS.has(n) ? " ico-lleno" : ""}" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[n]}"/></svg>` : "";
+// Emoji del texto → ícono que refleja la acción
+const EMOJI_ICO = [
+  [/⬆|🙌/u, "arriba"], [/⬇/u, "abajo"], [/⬅/u, "izq"], [/➡|👉/u, "der"], [/↔/u, "lados"], [/↘/u, "diagabajo"], [/↗/u, "diagarriba"],
+  [/🔄|↪|↩|🐚/u, "girar"], [/😌/u, "relajar"], [/🫁|😮|💨/u, "respirar"], [/✊/u, "puno"], [/👌|🤙/u, "pinza"],
+  [/✋|🖐|🤚|🫸|👍|👋/u, "mano"], [/💪/u, "fuerza"], [/🧱/u, "pared"], [/🐱|🐫|🐕/u, "ola"], [/🦩|🤸/u, "balance"],
+  [/🔤/u, "letras"], [/👣/u, "pies"], [/🙈/u, "ojocerrado"], [/🤗/u, "alpecho"], [/🧴/u, "botella"], [/🧍|🧎/u, "quieto"],
+  [/⚠/u, "alerta"], [/📱/u, "celular"], [/📷/u, "camara"], [/⏱/u, "reloj"], [/☁/u, "nube"], [/💾/u, "equipo"],
+];
+const RE_EMOJI_INICIO = /^\s*((?:\p{Extended_Pictographic}|[←-⇿⬅-⬇■-◿✀-➿]|️|‍)+)\s*/u;
+const RE_EMOJI = /(?:\p{Extended_Pictographic}|️|‍)+\s*/gu;
+function partirEmoji(t) {
+  t = String(t ?? "");
+  const m = t.match(RE_EMOJI_INICIO);
+  if (!m) return { ic: "", resto: t.replace(RE_EMOJI, "") };
+  const hit = EMOJI_ICO.find(([re]) => re.test(m[1]));
+  return { ic: hit ? hit[1] : "", resto: t.slice(m[0].length).replace(RE_EMOJI, "") };
+}
+const conIcono = (t) => { const { ic, resto } = partirEmoji(t); return ico(ic) + esc(resto); };
+const sinEmoji = (t) => partirEmoji(t).resto;
+function ponerOrden(t) { $("orden").innerHTML = conIcono(t); }
+
+// Figurita del cuerpo con la zona resaltada
+const ZONA_PUNTO = { hombro: [27, 13], codo: [30.5, 20], mano: [31, 27.5], cervical: [20, 10.5], lumbar: [20, 21], cadera: [24, 24.5],
+  rodilla: [25, 32], tobillo: [25, 38.5], respiracion: [20, 16] };
+function figuraZona(k) {
+  const p = ZONA_PUNTO[k];
+  const extra = k === "equilibrio" ? `<path d="M10 40h20" class="zona-trazo"/>` : "";
+  const marca = p ? `<circle cx="${p[0]}" cy="${p[1]}" r="${k === "respiracion" ? 4.6 : 3.4}" class="zona-punto"/>` : "";
+  const piernas = k === "equilibrio" ? "M17 24.5l-1 7.5-1 7.5M23 24.5l2 6-4 3" : "M17 24.5l-1 7.5v7M23 24.5l2 7.5v7";
+  return `<svg class="ico-zona" viewBox="7 0 26 42" aria-hidden="true">
+    <circle cx="20" cy="5.5" r="3.5"/><path d="M20 9v15.5M13 13h14M13 13l-2.5 7-1 7.5M27 13l3 7 1 7.5M16 24.5h8M${piernas.slice(1)}"/>${extra}${marca}</svg>`;
+}
 const ocultar = (id, si) => $(id).classList.toggle("oculto", si);
 
 // =====================================================================
@@ -1475,7 +1542,7 @@ const limpio = (o) => JSON.parse(JSON.stringify(o));
 const sinHistorial = ({ historial, ...resto }) => resto;
 const idSesion = (pacId, h) => `${pacId}_${Date.parse(h.fecha) || Date.now()}`;
 function errorNube(e) { console.error(e); estadoNube("⚠️ Nube: " + (e.code === "permission-denied" ? "este correo no tiene permiso" : e.message)); }
-function estadoNube(txt) { const el = document.getElementById("estadoNube"); if (el) el.textContent = txt; }
+function estadoNube(txt) { const el = document.getElementById("estadoNube"); if (el) el.innerHTML = conIcono(txt); }
 
 function guardarPacientes() {
   guardar("fisio_pacientes", pacientes);
@@ -1674,7 +1741,7 @@ const chipFase = (e, faseP) => {
   return `<span class="chip" style="${estilo}">Fase ${f} · ${FASES[f].nombre}${faseP && f > faseP ? " (más adelante)" : ""}</span>`;
 };
 const chipTipo = (e) => e.tipo === "camara"
-  ? `<span class="chip cam">📷 Con cámara</span>` : `<span class="chip gui">⏱️ Guiado</span>`;
+  ? `<span class="chip cam">${ico("camara")} Con cámara</span>` : `<span class="chip gui">${ico("reloj")} Guiado</span>`;
 const resumenCfg = (e, cIn) => {
   const c = normalizarCfg(e, cIn);
   let s = `${c.series} series × ${c.reps} rep.`;
@@ -1729,7 +1796,7 @@ function pintarPacientes() {
     lista = pacientes.filter((p) => coincide(p, q));
     msg = "No se encontró ningún paciente. Revise la cédula o escriba los nombres y apellidos completos.";
   }
-  $("btnVerTodos").textContent = listaAbierta ? "Ocultar la lista" : "👥 Ver todos los pacientes";
+  $("btnVerTodos").innerHTML = listaAbierta ? "Ocultar la lista" : ico("usuarios") + " Ver todos los pacientes";
   $("listaPac").innerHTML = lista.length ? lista.map(tarjetaPaciente).join("") : q || listaAbierta ? `<p class="nota">${msg}</p>` : "";
   $("listaPac").querySelectorAll(".tarjeta").forEach((t) => (t.onclick = () => abrirFicha(t.dataset.id)));
 }
@@ -1783,10 +1850,10 @@ function abrirFicha(id) {
     const e = buscarEj(a.ejId);
     if (!e) return "";
     return `<div class="fila-ej">
-      <div class="info"><b>${esc(e.nombre)}</b><span>${e.tipo === "camara" ? "📷" : "⏱️"} ${esc(resumenCfg(e, a.cfg))}</span></div>
-      <button class="mini" data-acc="hacer" data-i="${i}">▶</button>
-      <button class="sec mini" data-acc="ajustar" data-i="${i}">⚙️</button>
-      <button class="peligro mini" data-acc="quitar" data-i="${i}">✕</button>
+      <div class="info"><b>${esc(e.nombre)}</b><span>${ico(e.tipo === "camara" ? "camara" : "reloj")} ${esc(resumenCfg(e, a.cfg))}</span></div>
+      <button class="mini btn-ico" data-acc="hacer" data-i="${i}" aria-label="Empezar" title="Empezar">${ico("play")}</button>
+      <button class="sec mini btn-ico" data-acc="ajustar" data-i="${i}" aria-label="Ajustar" title="Ajustar">${ico("ajustes")}</button>
+      <button class="peligro mini btn-ico" data-acc="quitar" data-i="${i}" aria-label="Quitar" title="Quitar">${ico("cerrar")}</button>
     </div>`;
   }).join("") : `<p class="nota">Todavía no tiene ejercicios. Presione "+ Agregar" para elegirlos según la región de la lesión.</p>`;
   $("fichaEjercicios").querySelectorAll("button").forEach((b) => (b.onclick = () => {
@@ -1893,13 +1960,13 @@ $("btnAgregarSel").onclick = () => {
 // =====================================================================
 //  BIBLIOTECA Y DETALLE
 // =====================================================================
-const ICONOS = { hombro: "💪", codo: "🦾", mano: "✋", cervical: "🙆", lumbar: "🧘", cadera: "🚶", rodilla: "🦵", tobillo: "🦶", equilibrio: "🧍", respiracion: "🫁" };
+
 let regionSel = leer("fisio_region", "hombro");
 let ladoSel = leer("fisio_lado", "der");
 
 function pintarBiblioteca() {
   $("gridRegiones").innerHTML = Object.entries(REGIONES).map(([k, v]) =>
-    `<button data-r="${k}" class="${k === regionSel ? "on" : ""}"><span>${ICONOS[k]}</span>${v}</button>`).join("");
+    `<button data-r="${k}" class="${k === regionSel ? "on" : ""}">${figuraZona(k)}${v}</button>`).join("");
   $("gridRegiones").querySelectorAll("button").forEach((b) => (b.onclick = () => {
     regionSel = b.dataset.r; guardar("fisio_region", regionSel); pintarBiblioteca();
   }));
@@ -1953,7 +2020,7 @@ function abrirDetalle(id, ctxPac) {
   $("detPasos").innerHTML = e.pasos.map((p) => `<li>${esc(p)}</li>`).join("");
   ponerDemo("detalle", $("demoDetalle"), e, cfg.lado, cfg.sostener);
   $("cfgLado").onchange = () => ponerDemo("detalle", $("demoDetalle"), e, $("cfgLado").value, Number($("cfgSostener").value) || 0);
-  $("detCamara").textContent = cam ? e.camara || "" : "⏱️ No usa cámara: la app te guía con el tiempo.";
+  $("detCamara").innerHTML = conIcono(cam ? e.camara || "" : "⏱️ No usa cámara: la app te guía con el tiempo.");
   $("detCfgTitulo").textContent = ctxPac ? `Personalizar para ${buscarPac(ctxPac.pacId).nombre}` : "Personalizar";
 
   const u = cam ? (M.u === "°" ? "°" : M.u === "%" ? "%" : "unidades") : "";
@@ -2017,7 +2084,7 @@ $("btnBorrarEj").onclick = () => {
 };
 
 // ---------- Crear ejercicio propio ----------
-$("nMedida").innerHTML = Object.entries(MEDIDAS).map(([k, m]) => `<option value="${k}">📷 ${esc(m.nombre)}</option>`).join("")
+$("nMedida").innerHTML = Object.entries(MEDIDAS).map(([k, m]) => `<option value="${k}">${esc(m.nombre)}</option>`).join("")
   + `<option value="__guiado">⏱️ Guiado con tiempo (sin cámara)</option>`;
 $("nMedida").onchange = () => {
   const g = $("nMedida").value === "__guiado";
@@ -2112,7 +2179,7 @@ const cargaModelos = (async () => {
       "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
       { numHands: 2, minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5 }),
   ]);
-  $("modelos").textContent = "IA lista ✓"; $("modelos").title = `cuerpo: ${pose._d} · mano: ${manos._d}`;
+  $("modelos").innerHTML = ico("check") + " IA lista"; $("modelos").title = `cuerpo: ${pose._d} · mano: ${manos._d}`;
 })();
 cargaModelos.catch((e) => ($("modelos").textContent = "Error cargando la IA: " + e.message));
 
@@ -2391,7 +2458,7 @@ let ses = null;
 const maximos = {};
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 function vibrar(p) { if (navigator.vibrate) navigator.vibrate(p); }
-const textosDe = (e) => e.textos || (e.tipo === "camara" ? MEDIDAS[e.medida].textos : ["💪 HAZLO Y MANTÉN", "😌 RELAJA"]);
+const textosDe = (e) => e.textos || (e.tipo === "camara" ? MEDIDAS[e.medida].textos : ["💪 HAZLO Y MANTÉN", "😌 RELAJA"]); // los emojis se convierten en íconos al mostrarse
 const fmt = (v, u) => `${v}${u || ""}`;
 
 function prepararVista(e) {
@@ -2437,7 +2504,7 @@ async function empezar(e, cfgIn, pacId, region) {
   }
   if (!(await camaraLista)) return;
   if (ses !== mia) return;
-  if (M.calibrar) $("orden").textContent = "🧍 Quédate quieto: calibrando";
+  if (M.calibrar) ponerOrden("🧍 Quédate quieto: calibrando");
   ses.calibrar = true;
   await cuentaRegresiva(3, mia);
   if (ses !== mia) return;
@@ -2448,7 +2515,7 @@ async function empezar(e, cfgIn, pacId, region) {
 async function prepararCamara() {
   $("cuenta").textContent = "Cargando…";
   try { await cargaModelos; await iniciarCamara(); }
-  catch (err) { $("cuenta").textContent = ""; $("orden").textContent = "⚠️ " + err.message; return false; }
+  catch (err) { $("cuenta").textContent = ""; ponerOrden("⚠️ " + err.message); return false; }
   $("cuenta").textContent = "";
   arrancarBucle();
   mantenerPantalla();
@@ -2536,7 +2603,7 @@ function procesarMedida() {
 }
 
 function avisoPosicion() {
-  $("orden").textContent = "⚠️ ¡VUELVE A LA POSICIÓN!";
+  ponerOrden("⚠️ ¡VUELVE A LA POSICIÓN!");
   $("orden").style.color = "#F7C600";
   $("orden").dataset.aviso = "1";
 }
@@ -2554,7 +2621,7 @@ function actualizarOrden() {
   const [a, b] = textosDe(ses.ej);
   const textos = { subir: a, mantener: "⏱️ ¡MANTÉN!", bajar: b, relajar: b || "😌 RELAJA" };
   const colores = { subir: "#F7C600", mantener: "#027FFE", bajar: "#F4F5F2", relajar: "#F4F5F2" };
-  $("orden").textContent = textos[ses.fase];
+  ponerOrden(textos[ses.fase]);
   $("orden").style.color = colores[ses.fase];
   delete $("orden").dataset.aviso;
   $("contador").textContent = `Serie ${ses.serie}/${ses.cfg.series} · ${ses.rep}/${ses.cfg.reps}`;
@@ -2564,14 +2631,14 @@ async function descansar(mia) {
   vibrar([100, 80, 100]);
   for (let s = ses.cfg.descanso; s > 0; s--) {
     if (ses !== mia) return false;
-    $("orden").textContent = "😮‍💨 DESCANSA"; $("orden").style.color = "#F4F5F2";
+    ponerOrden("😮‍💨 DESCANSA"); $("orden").style.color = "#F4F5F2";
     $("cuenta").textContent = s;
     await esperar(1000);
   }
   if (ses !== mia) return false;
   $("cuenta").textContent = "";
   ses.serie++; ses.rep = 0; ses.fase = "subir"; ses.restante = 0;
-  $("orden").textContent = "Prepárate…";
+  ponerOrden("Prepárate…");
   await cuentaRegresiva(3, mia);
   return ses === mia;
 }
@@ -2594,7 +2661,7 @@ async function correrGuiado(mia) {
   while (ses === mia) {
     for (ses.rep = 0; ses.rep < ses.cfg.reps; ) {
       $("contador").textContent = `Serie ${ses.serie}/${ses.cfg.series} · ${ses.rep}/${ses.cfg.reps}`;
-      $("orden").textContent = hacer; $("orden").style.color = "#F7C600";
+      ponerOrden(hacer); $("orden").style.color = "#F7C600";
       vibrar(60);
       for (let s = ses.cfg.sostener; s > 0; s--) {
         if (ses !== mia) return;
@@ -2605,7 +2672,7 @@ async function correrGuiado(mia) {
       ses.rep++; ses.repsTot++;
       $("contador").textContent = `Serie ${ses.serie}/${ses.cfg.series} · ${ses.rep}/${ses.cfg.reps}`;
       if (ses.cfg.relajar > 0 && relajar && ses.rep < ses.cfg.reps) {
-        $("orden").textContent = relajar; $("orden").style.color = "#F4F5F2";
+        ponerOrden(relajar); $("orden").style.color = "#F4F5F2";
         for (let s = ses.cfg.relajar; s > 0; s--) {
           if (ses !== mia) return;
           $("cuenta").textContent = s;
@@ -2665,7 +2732,7 @@ function terminar(completo) {
     }
   }
 
-  $("resTitulo").textContent = completo ? "¡Buen trabajo! 🎉" : "Ejercicio detenido";
+  $("resTitulo").textContent = completo ? "¡Buen trabajo!" : "Ejercicio detenido";
   $("resumen").innerHTML = `<table>${filas.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("")}</table>
     ${cam ? `<p class="nota">Medición orientativa con cámara. El fisioterapeuta interpreta los resultados.</p>` : ""}`;
   if (completo) vibrar([100, 80, 100, 80, 300]);
@@ -3067,7 +3134,7 @@ function dibujarDemo(c, W, H, e, lado, t, sostener) {
   c.font = `800 ${Math.max(14, Math.round(W / 22))}px Poppins, sans-serif`;
   c.textAlign = "center"; c.lineWidth = 4; c.strokeStyle = "#0B1850";
   c.fillStyle = arriba && sostener > 0 ? "#027FFE" : ida ? "#F7C600" : "#F4F5F2";
-  const yT = Math.max(14, Math.round(W / 22)) + 12; c.strokeText(txt, W / 2, yT); c.fillText(txt, W / 2, yT);
+  const yT = Math.max(14, Math.round(W / 22)) + 12; const txtLimpio = sinEmoji(txt); c.strokeText(txtLimpio, W / 2, yT); c.fillText(txtLimpio, W / 2, yT);
   c.textAlign = "start";
 }
 
@@ -3182,7 +3249,7 @@ function cargaEspiral(avance) {
 const cajaGestos = document.createElement("div");
 cajaGestos.id = "vistaGestos";
 cajaGestos.className = "oculto";
-cajaGestos.innerHTML = `<video playsinline muted></video><div id="ayudaGestos">✋ Mano activa · ✊ puño = tocar</div>`;
+cajaGestos.innerHTML = `<video playsinline muted></video><div id="ayudaGestos">${ico("mano")} Mano activa · ${ico("puno")} puño = tocar</div>`;
 document.body.appendChild(cajaGestos);
 
 async function activarGestos() {
@@ -3204,11 +3271,11 @@ async function activarGestos() {
     gesto.lienzo.width = 224;
     gesto.lienzo.height = Math.round((224 * gesto.video.videoHeight) / gesto.video.videoWidth);
     gesto.ctx = gesto.lienzo.getContext("2d");
-    $("ayudaGestos").textContent = "✋ Mano activa · ✊ puño = tocar";
+    $("ayudaGestos").innerHTML = `${ico("mano")} Mano activa · ${ico("puno")} puño = tocar`;
     guardar("fisio_gestos", true);
     programarGesto();
   } catch (e) {
-    $("ayudaGestos").textContent = "⚠️ " + e.message;
+    $("ayudaGestos").innerHTML = conIcono("⚠️ " + e.message);
     setTimeout(desactivarGestos, 2500);
   }
 }
@@ -3293,7 +3360,7 @@ function moverCursor(m, enEjercicio) {
     // Para salir de un ejercicio: puño cerrado 2 s sobre "Terminar"
     const avance = obj && puno ? entre01((ahora - gesto.punoDesde) / ESPERA_TERMINAR) : 0;
     cargaEspiral(avance);
-    $("ayudaGestos").textContent = obj ? "✊ Mantén el puño para terminar…" : "✊ Puño 2 s sobre Terminar para salir";
+    $("ayudaGestos").innerHTML = ico("puno") + (obj ? " Mantén el puño para terminar…" : " Puño 2 s sobre Terminar para salir");
     if (avance >= 1 && ahora > gesto.enfriar) { gesto.enfriar = ahora + 1500; vibrar(60); obj.click(); }
   } else {
     // Tocar = cerrar el puño encima del botón: la espiral se carga y al cerrarse se toca
@@ -3352,7 +3419,7 @@ function ocultarCursor() {
   cargaEspiral(0);
   gesto.objetivo?.classList.remove("gesto-sobre");
   gesto.objetivo = null;
-  if (gesto.activo && $("ayudaGestos").textContent.startsWith("✊")) $("ayudaGestos").textContent = "✋ Mano activa · ✊ puño = tocar";
+  if (gesto.activo && /Terminar|terminar/.test($("ayudaGestos").textContent)) $("ayudaGestos").innerHTML = `${ico("mano")} Mano activa · ${ico("puno")} puño = tocar`;
 }
 
 if (leer("fisio_gestos", false)) activarGestos();
